@@ -55,14 +55,43 @@ app.get("/orders", async (req, res) => {
 app.post("/orders", async (req, res) => {
   try {
     const { description, value, clientId } = req.body
-    if (description || value || clientId) return res.status(400).json({ message: 'Erro ao receber dados' })
+    if (!description || !value || !clientId) return res.status(400).json({ message: 'Erro ao receber dados' })
     const order = await prisma.order.create({
       data: { description, value: Number(value), clientId: Number(clientId) },
       include: { client: true }
     })
     return res.status(201).json(order)
   } catch (error) {
-    console.log('Erro ao criar clientes', error)
+    console.log('Erro ao criar pedidos', error)
     res.status(500).json({ message: 'Erro ao criar pedido' })
+  }
+})
+
+app.patch("/orders/:id", async (req, res) => {
+  try {
+    const id = req.params.id
+    const { description, value, clientId, status } = req.body
+    const order = await prisma.order.update({
+      where: { id: Number(id) },
+      data: { description, status, value: value != undefined ? Number(value) : undefined, clientId: clientId != undefined ? Number(clientId) : undefined },
+      include: { client: true }
+    })
+    return res.status(200).json(order)
+  } catch (error) {
+    console.log('Erro ao editar pedidos', error)
+    res.status(500).json({ message: 'Erro ao editar pedido' })
+  }
+})
+
+app.delete("/orders/:id", async (req, res) => {
+  try {
+    const id = req.params.id
+    const order = await prisma.order.delete({
+      where: { id: Number(id) },
+    })
+    return res.status(204).send()
+  } catch (error) {
+    console.log('Erro ao deletar pedidos', error)
+    res.status(500).json({ message: 'Erro ao excluir pedido' })
   }
 })
