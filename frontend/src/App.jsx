@@ -8,6 +8,8 @@ function App() {
     baseURL: 'http://localhost:3000',
   })
 
+  const [editingOrder, setEditingOrder] = useState(false)
+
   const {
     register: registerClient,
     handleSubmit: handleSubmitClient,
@@ -43,6 +45,24 @@ function App() {
     getInicialData()
   }, [])
 
+  //botao edicao
+  const handleStartEdit = (order) => {
+    setEditingOrder(order)
+    resetOrder({
+      clientId: order.clientId,
+      description: order.description,
+      value: order.value,
+      status: order.status,
+    })
+  }
+
+  //delete order
+  const handleDeleteOrder = async (id) => {
+    const response = await api.delete(`/orders/${id}`)
+    setOrders((prev) => prev.filter((order) => order.id != id))
+  }
+
+
   //cadastro cliente
   async function onCreateClient(data) {
     try {
@@ -55,16 +75,31 @@ function App() {
     }
   }
 
+
   // cadastro pedido
-  async function onCreateOrder(data) {
+  async function onCreateOrder(data) { //server para create e edit
+    const payload = {
+      description: data.description,
+      value: Number(data.value),
+      clientId: Number(data.clientId),
+      status: data.status
+    }
+
     try {
-      const response = await api.post('/orders', {
-        description: data.description,
-        value: Number(data.value),
-        clientId: Number(data.clientId),
+      if (editingOrder) { //edit -> clica no botao de edit e envia o id como parametro
+        const response = await api.patch(`/orders/${editingOrder.id}`, payload)
+        setOrders((prev) => prev.map((item) => item.id == editingOrder.id ? response.data : item))
+      } else { //create
+        const response = await api.post('/orders/', payload)
+        setOrders((prev) => [response.data, ...prev])
+      }
+      setEditingOrder(null)
+      resetOrder({
+        clientId: '',
+        description: '',
+        value: '',
+        status: 'PENDING'
       })
-      setOrders((prev) => [response.data, ...prev])
-      resetOrder()
     } catch (error) {
       console.error('Erro ao cadastrar pedido:', error)
       alert('Não foi possível cadastrar o pedido.', error)
@@ -137,7 +172,7 @@ function App() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   <option value="" disabled>
-                    Selecione um cliente... 
+                    Selecione um cliente...
                   </option>
                   {clients.map((client) => (
                     <option key={client.id} value={client.id}>
@@ -234,7 +269,24 @@ function App() {
                       {order.status}
                     </span>
                   </div>
+                  <div className="flex gap-2 mt-1">
+                    <button
+                      type="button"
+                      onClick={() => handleStartEdit(order)}
+                      className="px-3 py-1 text-xs font-medium bg-amber-500 hover:bg-amber-600 text-white rounded-lg transition"
+                    >
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteOrder(order.id)}
+                      className="px-3 py-1 text-xs font-medium bg-red-600 hover:bg-red-700 text-white rounded-lg transition"
+                    >
+                      Excluir
+                    </button>
+                  </div>
                 </div>
+
               ))}
             </div>
           )}
